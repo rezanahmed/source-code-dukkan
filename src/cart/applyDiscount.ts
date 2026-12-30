@@ -21,14 +21,23 @@ function findDiscount(code: string, catalog: Discount[]): Discount {
   return discount;
 }
 
+// The en-CA locale formats dates as "YYYY-MM-DD", the same as expiresAt.
+const iraqDateFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Baghdad",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+// A code stays valid until the end of its expiresAt day in Iraq.
 function isExpired(discount: Discount, today: Date): boolean {
   if (!discount.expiresAt) return false;
-  return discount.expiresAt < today.toISOString();
+  return discount.expiresAt < iraqDateFormat.format(today);
 }
 
 /**
- * Applies each code in the order the customer entered them.
- * Returns the new total in IQD.
+ * Applies each different code once, in the order the customer entered them.
+ * Returns the new total in IQD, never below zero.
  */
 export function applyDiscounts(
   totalIqd: number,
@@ -38,7 +47,8 @@ export function applyDiscounts(
 ): number {
   let total = totalIqd;
 
-  for (const code of codes) {
+  // A Set drops repeats and keeps the order of first occurrence.
+  for (const code of new Set(codes)) {
     const discount = findDiscount(code, catalog);
 
     if (isExpired(discount, today)) {
@@ -56,6 +66,7 @@ export function applyDiscounts(
     } else {
       total = total - discount.value;
     }
+    total = Math.max(0, total);
   }
 
   return Math.round(total);

@@ -30,12 +30,53 @@ describe("applyDiscounts", () => {
     );
   });
 
-  // ---------------------------------------------------------------
-  // YOUR TESTS: add your three unusual inputs below.
-  // Example ideas: the same code twice, two codes in a different
-  // order, a small cart, or the last day of a code.
-  // ---------------------------------------------------------------
-  it.todo("my unusual input 1");
-  it.todo("my unusual input 2");
-  it.todo("my unusual input 3");
+  it("applies a repeated code only once", () => {
+    const codes = ["EID10", "EID10", "EID10"];
+    expect(applyDiscounts(200000, codes, catalog, midDecember)).toBe(180000);
+  });
+
+  it("applies different codes in the order entered", () => {
+    expect(
+      applyDiscounts(200000, ["EID10", "WELCOME"], catalog, midDecember)
+    ).toBe(155000);
+    expect(
+      applyDiscounts(200000, ["WELCOME", "EID10"], catalog, midDecember)
+    ).toBe(157500);
+  });
+
+  it("keeps the first occurrence when a code repeats later", () => {
+    const codes = ["EID10", "WELCOME", "EID10"];
+    expect(applyDiscounts(200000, codes, catalog, midDecember)).toBe(155000);
+  });
+
+  it("never returns a total below zero", () => {
+    const big: Discount[] = [{ code: "BIG", kind: "fixed", value: 25000 }];
+    expect(applyDiscounts(10000, ["BIG"], big, midDecember)).toBe(0);
+  });
+
+  it("accepts a code until the end of its last day in Iraq", () => {
+    const lastMinute = new Date("2026-12-31T23:59:59+03:00");
+    expect(applyDiscounts(200000, ["EID10"], catalog, lastMinute)).toBe(180000);
+  });
+
+  it("rejects a code from midnight in Iraq after its last day", () => {
+    const midnight = new Date("2027-01-01T00:00:00+03:00");
+    expect(() => applyDiscounts(200000, ["EID10"], catalog, midnight)).toThrow(
+      DiscountError
+    );
+  });
+
+  it("rejects a cart below the minimum total", () => {
+    expect(() =>
+      applyDiscounts(99999, ["WELCOME"], catalog, midDecember)
+    ).toThrow(DiscountError);
+  });
+
+  it("allows a minimum total of zero", () => {
+    const noMinimum: Discount[] = [
+      { code: "ZERO", kind: "fixed", value: 5000, minTotalIqd: 0 },
+    ];
+    expect(applyDiscounts(20000, ["ZERO"], noMinimum, midDecember)).toBe(15000);
+    expect(applyDiscounts(0, ["ZERO"], noMinimum, midDecember)).toBe(0);
+  });
 });
